@@ -70,9 +70,9 @@ credentials and touches no bucket; engine forecasting tests belong in Meteo.
   publishes the updated `sites.json` to R2.
 - **XC hubs:** edit `xc-sites.json` via pull request here.
 
-The next scheduled run picks up changes to either catalogue automatically, and the terrain job
-(`meteo forecast terrain --sync --sites dataset --sites xc-sites.json`) regenerates
-`site-context.json` whenever the merged site list moves — no manual step needed.
+The next scheduled run picks up changes to either catalogue automatically, and the terrain workflow
+(`sync-terrain.yml`, running daily and on pushes changing `xc-sites.json` or the engine pin)
+regenerates `site-context.json` whenever the merged site list moves — no manual step needed.
 
 Site slugs are permanent: renaming a slug creates a new site, and the old slug's history is
 retired, not carried forward.

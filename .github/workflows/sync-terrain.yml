@@ -1,0 +1,46 @@
+# Syncs site-context.json with the merged site catalogue daily and whenever
+# xc-sites.json or the engine pin changes on main, and warns if the pinned
+# engine trails npm. Split out from build-data.yml's 15-minute model poll so
+# static terrain checks don't occupy a runner 96 times a day.
+name: Sync terrain
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - "xc-sites.json"
+      - "package.json"
+      - "pnpm-lock.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: terrain
+  cancel-in-progress: false
+
+jobs:
+  terrain:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main'
+    environment:
+      name: automation
+      deployment: false
+    timeout-minutes: 30
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      METEO_S3_ENDPOINT: ${{ vars.R2_ENDPOINT }}
+      METEO_R2_BUCKET: ${{ vars.METEO_R2_BUCKET }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: jdx/mise-action@a5ec3d509d64a7ab52a24d42140b1d69468bb72d
+        env:
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+        with:
+          minimum_release_age: 24h
+      - run: mise run build:data:terrain
